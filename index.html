@@ -26,10 +26,13 @@ try {
  }
 }
 document.querySelector('#status').textContent = 'Carregando mundo 3D...';
+window.addEventListener('error',e=>{const s=document.querySelector('#status');if(s)s.textContent='ERRO NO JOGO: '+(e.message||'falha JavaScript')});
+window.addEventListener('unhandledrejection',e=>{const s=document.querySelector('#status');if(s)s.textContent='ERRO AO INICIAR: '+(e.reason?.message||'falha de carregamento')});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc8f2);scene.fog=new THREE.Fog(0x8bc8f2,40,125);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const MAP_EDGE=48;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(MAP_EDGE*2,MAP_EDGE*2),new THREE.MeshStandardMaterial({color:0x4f9b45}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.GridHelper(MAP_EDGE*2,48,0x3b7935,0x57984e);grid.position.y=.012;scene.add(grid);
@@ -45,7 +48,6 @@ for(let side=0;side<4;side++){
 for(let i=0;i<48;i++){const x=(Math.random()-.5)*78,z=(Math.random()-.5)*78;if(Math.abs(x)<9&&Math.abs(z)<9)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,1.45,7),new THREE.MeshStandardMaterial({color:0x76502e}));trunk.position.set(x,.72,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.86,1),new THREE.MeshStandardMaterial({color:0x27753a}));crown.position.set(x,1.85,z);crown.castShadow=true;scene.add(crown)}
 const player=new THREE.Group();scene.add(player);
 // PERSONAGEM HUMANOIDE 3D — proporção de aproximadamente 7 cabeças
-const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const dark=mat(0x202631),shirt=mat(0x176fc1),shirtShade=mat(0x12569a),shirtLight=mat(0x348bd0),pants=mat(0x293342),pantsShade=mat(0x1c2633),skin=mat(0xd99f78),skinShade=mat(0xb97958),shoes=mat(0x171c25),sole=mat(0x090e15),white=mat(0xf7f8fb),iris=mat(0x477b9c),pupil=mat(0x152536),hair=mat(0xd9a52e),hairLight=mat(0xf4cf63),hairShade=mat(0x9c6d20);
 function part(parent,geo,material,x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function ball(parent,x,y,z,sx,sy,sz,material){const m=part(parent,new THREE.SphereGeometry(1,20,16),material,x,y,z);m.scale.set(sx,sy,sz);return m}
