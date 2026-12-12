@@ -54,7 +54,7 @@ const player=new THREE.Group();scene.add(player);
 const dark=mat(0x202631),shirt=mat(0x176fc1),shirtShade=mat(0x12569a),shirtLight=mat(0x348bd0),pants=mat(0x293342),pantsShade=mat(0x1c2633),skin=mat(0xd99f78),skinShade=mat(0xb97958),shoes=mat(0x171c25),sole=mat(0x090e15),white=mat(0xf7f8fb),iris=mat(0x477b9c),pupil=mat(0x152536),hair=mat(0xd9a52e),hairLight=mat(0xf4cf63),hairShade=mat(0x9c6d20);
 function part(parent,geo,material,x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function ball(parent,x,y,z,sx,sy,sz,material){const m=part(parent,new THREE.SphereGeometry(1,20,16),material,x,y,z);m.scale.set(sx,sy,sz);return m}
-function bone(parent,length,top,bottom,material){const m=part(parent,new THREE.CylinderGeometry(top,bottom,length,16,1),material,0,-length/2,0);return m}
+function bone(parent,length,top,bottom,material){const radius=(top+bottom)*.5;const m=part(parent,new THREE.CapsuleGeometry(radius,Math.max(.04,length-radius*2),6,12),material,0,-length/2,0);return m}
 function joint(parent,r,material){return part(parent,new THREE.SphereGeometry(r,16,12),material)}
 // Cabeça menor, pescoço curto e cabelo em mechas
 const head=new THREE.Group();head.position.set(0,.475,0);
@@ -69,6 +69,28 @@ ball(hairRoot,0,.045,.105,.145,.055,.065,hairLight);
 for(let i=0;i<6;i++){const x=(i-2.5)*.045;const lock=part(hairRoot,new THREE.CapsuleGeometry(.019,.075,4,8),i%2?hairLight:hair,x,.048,.128);lock.rotation.z=-.24+(i*.075);lock.rotation.x=-.16}
 for(const s of [-1,1]){ball(hairRoot,s*.128,.025,-.005,.025,.052,.075,hairShade);ball(hairRoot,s*.095,-.025,-.105,.038,.045,.04,hair)}
 for(let i=0;i<3;i++){const tuft=part(hairBack,new THREE.CapsuleGeometry(.018,.075,4,8),i===1?hairLight:hair,(i-1)*.045,-.025,-.005);tuft.rotation.x=-.7;tuft.rotation.z=(i-1)*.16}
+// Fios individuais curvos sobre a franja e laterais, em vez de uma massa lisa.
+for(let i=0;i<13;i++){
+ const x=(i-6)*.019;
+ const curve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(x*.35,.145,.105),
+  new THREE.Vector3(x*.72,.17,.075),
+  new THREE.Vector3(x,.12,-.015),
+  new THREE.Vector3(x*1.08,.055,-.095)
+ ]);
+ const strand=part(hairRoot,new THREE.TubeGeometry(curve,10,.0065,5,false),i%3===0?hairLight:hair);
+}
+for(const side of [-1,1]){
+ for(let i=0;i<4;i++){
+  const y=.09-i*.032;
+  const curve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(side*.125,y,.035),
+   new THREE.Vector3(side*.15,y-.025,-.005),
+   new THREE.Vector3(side*.145,y-.07,-.055)
+  ]);
+  part(hairRoot,new THREE.TubeGeometry(curve,7,.007,5,false),i%2?hair:hairLight);
+ }
+}
 for(const x of [-.052,.052]){ball(head,x,.018,.128,.032,.025,.012,white);ball(head,x,.018,.14,.016,.019,.009,iris);ball(head,x,.018,.148,.008,.012,.006,pupil);ball(head,x-.005,.026,.153,.004,.004,.003,white);const brow=part(head,new THREE.CapsuleGeometry(.009,.047,3,6),hairShade,x,.067,.13);brow.rotation.z=x<0?-.12:.12}
 ball(head,0,-.025,.145,.014,.02,.014,skin);
 const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,0,-.075,.128);mouth.rotation.z=Math.PI;
@@ -76,7 +98,7 @@ const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,
 const torso=new THREE.Group();torso.position.set(0,1.245,0);player.add(torso);
 const neck=part(torso,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,.29,0);
 const profile=[new THREE.Vector2(.13,-.255),new THREE.Vector2(.15,-.20),new THREE.Vector2(.145,-.10),new THREE.Vector2(.19,.015),new THREE.Vector2(.265,.14),new THREE.Vector2(.275,.235),new THREE.Vector2(.16,.27)];
-part(torso,new THREE.LatheGeometry(profile,24),shirt,0,0,0);
+part(torso,new THREE.LatheGeometry(profile,40),shirt,0,0,0);
 part(torso,new THREE.BoxGeometry(.025,.28,.008),shirtLight,0,.015,.193);
 // gola da camiseta
 part(torso,new THREE.TorusGeometry(.065,.012,6,18),shirtShade,0,.245,0).rotation.x=Math.PI/2;
@@ -103,14 +125,14 @@ function makeLeg(x){
 const legs=[makeLeg(-.092),makeLeg(.092)];
 // Braços ligados aos ombros, com antebraços e mãos em escala humana
 const shoulders=new THREE.Group();shoulders.position.y=.185;torso.add(shoulders);
-ball(shoulders,0,.005,0,.245,.075,.105,shirt);
+ball(shoulders,0,.005,0,.255,.082,.112,shirt);
 function makeArm(x){
  const shoulder=new THREE.Group();shoulder.position.set(x,0,0);shoulders.add(shoulder);
  joint(shoulder,.075,shirt);
  bone(shoulder,.29,.061,.052,shirt);
  const elbow=new THREE.Group();elbow.position.y=-.32;shoulder.add(elbow);
  joint(elbow,.047,skin);
- bone(elbow,.29,.049,.041,shirt);
+ bone(elbow,.29,.047,.043,shirt);
  const wrist=new THREE.Group();wrist.position.y=-.29;elbow.add(wrist);
  joint(wrist,.035,skin);
  ball(wrist,0,-.055,.012,.043,.058,.032,skin);
@@ -172,11 +194,11 @@ function animate(){
   const bob=moving&&!airborne?Math.abs(Math.sin(phase*2))*(sprint?.028:.018):Math.sin(performance.now()*.0018)*.002;
   hips.rotation.y=damp(hips.rotation.y,moving&&!airborne?-swing*.045:0,9,dt);
   hips.rotation.z=damp(hips.rotation.z,moving&&!airborne?-swing*.018:0,9,dt);
-  torso.rotation.y=damp(torso.rotation.y,moving&&!airborne?swing*.055:0,8,dt);
-  torso.rotation.x=damp(torso.rotation.x,moving&&!airborne?(sprint?-.13:-.035):0,8,dt);
-  torso.rotation.z=damp(torso.rotation.z,moving&&!airborne?swing*.025:0,8,dt);
-  shoulders.rotation.y=damp(shoulders.rotation.y,moving&&!airborne?-swing*.035:0,8,dt);
-  torso.position.y=damp(torso.position.y,1.245+bob,10,dt);
+  torso.rotation.y=damp(torso.rotation.y,moving&&!airborne?swing*.12:0,8,dt);
+  torso.rotation.x=damp(torso.rotation.x,moving&&!airborne?(sprint?-.18:-.085):0,8,dt);
+  torso.rotation.z=damp(torso.rotation.z,moving&&!airborne?swing*.065:0,8,dt);
+  shoulders.rotation.y=damp(shoulders.rotation.y,moving&&!airborne?-swing*.075:0,8,dt);
+  torso.position.y=damp(torso.position.y,1.245+bob+(moving&&!airborne?Math.abs(swing)*.012:0),10,dt);
   head.rotation.x=damp(head.rotation.x,moving&&!airborne?(sprint?-.035:0):0,8,dt);
   head.rotation.z=damp(head.rotation.z,moving&&!airborne?-swing*.018:0,9,dt);
   const hairMotion=moving&&!airborne?1:0;
