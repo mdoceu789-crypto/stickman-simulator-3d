@@ -27,8 +27,8 @@ try {
 }
 document.querySelector('#status').textContent = 'Carregando mundo 3D...';
 try {
-window.addEventListener('error',e=>{const s=document.querySelector('#status');if(s)s.textContent='ERRO NO JOGO: '+(e.message||'falha JavaScript')});
-window.addEventListener('unhandledrejection',e=>{const s=document.querySelector('#status');if(s)s.textContent='ERRO AO INICIAR: '+(e.reason?.message||'falha de carregamento')});
+window.addEventListener('error',e=>{showFatal('Erro JavaScript: '+(e.message||'falha inesperada'))});
+window.addEventListener('unhandledrejection',e=>{showFatal('Falha ao carregar: '+(e.reason?.message||'erro de rede ou módulo'))});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc8f2);scene.fog=new THREE.Fog(0x8bc8f2,40,125);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;document.body.appendChild(renderer.domElement);
