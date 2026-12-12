@@ -7,12 +7,12 @@
 <title>Stickman Simulator 3D</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bc8f2;font-family:Arial,sans-serif;touch-action:none;user-select:none}canvas{display:block;width:100%;height:100%;touch-action:none}#hint{position:absolute;top:calc(env(safe-area-inset-top) + 9px);left:50%;transform:translateX(-50%);color:#fff;background:#0007;padding:7px 11px;border-radius:12px;font-size:12px;white-space:nowrap;pointer-events:none}#status{position:absolute;top:calc(env(safe-area-inset-top) + 42px);left:50%;transform:translateX(-50%);color:#fff;text-shadow:0 1px 4px #000;font-size:11px;white-space:nowrap;pointer-events:none}#pad{position:absolute;z-index:2;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:132px;height:132px;border-radius:50%;background:#10182055;border:2px solid #ffffff70;touch-action:none}#knob{position:absolute;width:54px;height:54px;border-radius:50%;background:#ffffffb8;left:39px;top:39px;border:2px solid #fff;pointer-events:none}.action{position:absolute;z-index:3;right:calc(env(safe-area-inset-right) + 18px);border:1px solid #ffffff70;border-radius:17px;background:#15202ddd;color:white;font-weight:bold;font-size:14px;width:88px;height:58px;box-shadow:0 4px 0 #0005;touch-action:none}#jump{bottom:calc(env(safe-area-inset-bottom) + 20px)}#run{bottom:calc(env(safe-area-inset-bottom) + 91px)}#fullscreen{position:absolute;z-index:4;right:calc(env(safe-area-inset-right) + 16px);top:calc(env(safe-area-inset-top) + 12px);width:42px;height:38px;border:1px solid #ffffff70;border-radius:10px;background:#15202dcc;color:white;font-size:18px}#lookzone{position:absolute;right:0;top:0;width:58%;height:100%;touch-action:none;pointer-events:auto;z-index:1}button{cursor:pointer;backdrop-filter:blur(8px);transition:transform .12s,filter .12s,background .12s}button:active{transform:translateY(3px) scale(.96);filter:brightness(1.25)}#hint{background:linear-gradient(135deg,#111c2ddd,#263c55cc);border:1px solid #ffffff55;box-shadow:0 5px 18px #0003;backdrop-filter:blur(9px);letter-spacing:1.2px;font-weight:800}#status{background:#10182088;padding:5px 10px;border-radius:10px;backdrop-filter:blur(6px)}#pad{background:radial-gradient(circle at 35% 30%,#ffffff33,#10182088 72%);box-shadow:inset 0 2px 12px #0003,0 5px 18px #0003;backdrop-filter:blur(5px)}#knob{background:linear-gradient(145deg,#fff,#c9e6ff);box-shadow:0 3px 10px #0004}.action{background:linear-gradient(145deg,#263d59ee,#101a2bee);border:1px solid #ffffff88;box-shadow:0 5px 0 #07101d99,0 8px 18px #0003;letter-spacing:.8px}#fullscreen{background:linear-gradient(145deg,#263d59ee,#101a2bee);box-shadow:0 3px 12px #0003}
-</style>
+ #fatal{display:none;position:fixed;inset:0;z-index:20;background:#172536;color:#fff;align-items:center;justify-content:center;text-align:center;padding:28px;font:16px Arial}#fatal>div{max-width:360px}#fatal button{margin-top:18px;padding:13px 22px;border:0;border-radius:12px;background:#fff;color:#172536;font-weight:700}\n</style>
 </head>
 <body>
 <div id="hint">STICKMAN SIMULATOR 3D</div><div id="status">Joystick: andar · arraste o lado direito: olhar</div>
 <div id="lookzone"></div><div id="pad"><div id="knob"></div></div>
-<button id="run" class="action">CORRER</button><button id="jump" class="action">PULAR</button><button id="fullscreen" aria-label="Tela cheia">⛶</button>
+<div id="fatal"><div><h2>Não foi possível iniciar o jogo</h2><p id="fatalmsg">O motor gráfico encontrou um problema.</p><button onclick="location.reload()">TENTAR NOVAMENTE</button></div></div><button id="run" class="action">CORRER</button><button id="jump" class="action">PULAR</button><button id="fullscreen" aria-label="Tela cheia">⛶</button>
 <script type="module">
 let THREE;
 try {
@@ -26,11 +26,14 @@ try {
  }
 }
 document.querySelector('#status').textContent = 'Carregando mundo 3D...';
+try {
 window.addEventListener('error',e=>{const s=document.querySelector('#status');if(s)s.textContent='ERRO NO JOGO: '+(e.message||'falha JavaScript')});
 window.addEventListener('unhandledrejection',e=>{const s=document.querySelector('#status');if(s)s.textContent='ERRO AO INICIAR: '+(e.reason?.message||'falha de carregamento')});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc8f2);scene.fog=new THREE.Fog(0x8bc8f2,40,125);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;document.body.appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();showFatal('O Android interrompeu o motor gráfico. Toque em tentar novamente.')});
+renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const MAP_EDGE=48;
@@ -213,6 +216,12 @@ function animate(){
 }
 animate();
 document.querySelector('#status').textContent='MUNDO 3D CARREGADO · joystick: andar · arraste à direita: olhar';
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25))});
+} catch(fatalError) {
+ console.error('Falha ao iniciar Stickman Simulator 3D:',fatalError);
+ const status=document.querySelector('#status');if(status)status.textContent='Falha ao iniciar o jogo';
+ const panel=document.querySelector('#fatal');const msg=document.querySelector('#fatalmsg');if(msg)msg.textContent=(fatalError&&fatalError.message)?fatalError.message:'Erro inesperado ao iniciar o motor 3D.';if(panel)panel.style.display='flex';
+}
+function showFatal(message){const panel=document.querySelector('#fatal');const msg=document.querySelector('#fatalmsg');if(msg)msg.textContent=message;if(panel)panel.style.display='flex'}
 </script>
 </body></html>
