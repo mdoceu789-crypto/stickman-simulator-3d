@@ -14,7 +14,18 @@
 <div id="lookzone"></div><div id="pad"><div id="knob"></div></div>
 <button id="run" class="action">CORRER</button><button id="jump" class="action">PULAR</button><button id="fullscreen" aria-label="Tela cheia">⛶</button>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try {
+ THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (firstError) {
+ try {
+  THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+ } catch (secondError) {
+  document.querySelector('#status').textContent = 'ERRO AO CARREGAR O MOTOR 3D. Verifique a internet e recarregue.';
+  throw secondError;
+ }
+}
+document.querySelector('#status').textContent = 'Carregando mundo 3D...';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc8f2);scene.fog=new THREE.Fog(0x8bc8f2,40,125);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
@@ -188,6 +199,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 animate();
+document.querySelector('#status').textContent='MUNDO 3D CARREGADO · joystick: andar · arraste à direita: olhar';
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
