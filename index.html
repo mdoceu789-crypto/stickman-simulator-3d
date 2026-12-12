@@ -31,7 +31,8 @@ function bone(parent,length,top,bottom,material){const m=part(parent,new THREE.C
 function joint(parent,r,material){return part(parent,new THREE.SphereGeometry(r,16,12),material)}
 // Cabeça menor, pescoço curto e cabelo em mechas
 const head=new THREE.Group();head.position.set(0,1.72,0);player.add(head);
-ball(head,0,0,0,.15,.185,.14,skin);\nball(head,0,-.075,.035,.122,.095,.12,skin);
+ball(head,0,0,0,.15,.185,.14,skin);
+ball(head,0,-.075,.035,.122,.095,.12,skin);
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.025,-.005);head.add(hairRoot);
 ball(hairRoot,0,.105,-.012,.15,.105,.145,hair);
 ball(hairRoot,0,.045,.105,.145,.055,.065,hairLight);
