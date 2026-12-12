@@ -30,8 +30,19 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc8f2);scene.f
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:0x4f9b45}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const grid=new THREE.GridHelper(240,96,0x3b7935,0x57984e);grid.position.y=.012;scene.add(grid);
-for(let i=0;i<48;i++){const x=(Math.random()-.5)*105,z=(Math.random()-.5)*105;if(Math.abs(x)<9&&Math.abs(z)<9)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,1.45,7),new THREE.MeshStandardMaterial({color:0x76502e}));trunk.position.set(x,.72,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.86,1),new THREE.MeshStandardMaterial({color:0x27753a}));crown.position.set(x,1.85,z);crown.castShadow=true;scene.add(crown)}
+const MAP_EDGE=48;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(MAP_EDGE*2,MAP_EDGE*2),new THREE.MeshStandardMaterial({color:0x4f9b45}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(MAP_EDGE*2,48,0x3b7935,0x57984e);grid.position.y=.012;scene.add(grid);
+// Limite físico e visual do mapa: cerca contínua, postes e travessas.
+const fenceMat=mat(0x68472b),railMat=mat(0x9b7545),edgeGlow=mat(0xd2b27a);
+for(let side=0;side<4;side++){
+ const horizontal=side<2,sign=side%2===0?1:-1;
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(horizontal?MAP_EDGE*2:.28,1.65,horizontal?.28:MAP_EDGE*2),fenceMat);
+ wall.position.set(horizontal?0:sign*MAP_EDGE,.825,horizontal?sign*MAP_EDGE:0);wall.castShadow=true;wall.receiveShadow=true;scene.add(wall);
+ for(const y of [.55,1.22]){const rail=new THREE.Mesh(new THREE.BoxGeometry(horizontal?MAP_EDGE*2:.38,.09,horizontal?.38:MAP_EDGE*2),railMat);rail.position.set(horizontal?0:sign*(MAP_EDGE-.08),y,horizontal?sign*(MAP_EDGE-.08):0);rail.castShadow=true;scene.add(rail)}
+ for(let p=-MAP_EDGE;p<=MAP_EDGE;p+=4){const post=new THREE.Mesh(new THREE.BoxGeometry(.22,1.85,.22),edgeGlow);post.position.set(horizontal?p:sign*(MAP_EDGE-.05),.92,horizontal?sign*(MAP_EDGE-.05):p);post.castShadow=true;scene.add(post)}
+}
+for(let i=0;i<48;i++){const x=(Math.random()-.5)*78,z=(Math.random()-.5)*78;if(Math.abs(x)<9&&Math.abs(z)<9)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,1.45,7),new THREE.MeshStandardMaterial({color:0x76502e}));trunk.position.set(x,.72,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.86,1),new THREE.MeshStandardMaterial({color:0x27753a}));crown.position.set(x,1.85,z);crown.castShadow=true;scene.add(crown)}
 const player=new THREE.Group();scene.add(player);
 // PERSONAGEM HUMANOIDE 3D — proporção de aproximadamente 7 cabeças
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -44,21 +55,22 @@ function joint(parent,r,material){return part(parent,new THREE.SphereGeometry(r,
 const head=new THREE.Group();head.position.set(0,1.72,0);player.add(head);
 ball(head,0,0,0,.15,.185,.14,skin);
 ball(head,0,-.075,.035,.122,.095,.12,skin);
+ball(head,0,-.105,.025,.118,.06,.105,skin);
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.025,-.005);head.add(hairRoot);
 const hairBack=new THREE.Group();hairBack.position.set(0,.015,-.105);hairRoot.add(hairBack);
 ball(hairRoot,0,.105,-.012,.15,.105,.145,hair);
 ball(hairRoot,0,.045,.105,.145,.055,.065,hairLight);
 // Franja curta penteada para o lado; laterais rentes, sem cabelo comprido tipo bob
 for(let i=0;i<6;i++){const x=(i-2.5)*.045;const lock=part(hairRoot,new THREE.CapsuleGeometry(.019,.075,4,8),i%2?hairLight:hair,x,.048,.128);lock.rotation.z=-.24+(i*.075);lock.rotation.x=-.16}
-for(const s of [-1,1]){ball(hairRoot,s*.128,.025,-.005,.032,.065,.095,hairShade);ball(hairRoot,s*.095,-.025,-.105,.045,.055,.05,hair)}
+for(const s of [-1,1]){ball(hairRoot,s*.128,.025,-.005,.025,.052,.075,hairShade);ball(hairRoot,s*.095,-.025,-.105,.038,.045,.04,hair)}
 for(let i=0;i<3;i++){const tuft=part(hairBack,new THREE.CapsuleGeometry(.018,.075,4,8),i===1?hairLight:hair,(i-1)*.045,-.025,-.005);tuft.rotation.x=-.7;tuft.rotation.z=(i-1)*.16}
-for(const x of [-.052,.052]){ball(head,x,.018,.128,.032,.025,.012,white);ball(head,x,.018,.14,.016,.019,.009,iris);ball(head,x,.018,.148,.008,.012,.006,pupil);ball(head,x-.005,.026,.153,.004,.004,.003,white);const brow=part(head,new THREE.CapsuleGeometry(.006,.042,3,6),hair,x,.065,.13);brow.rotation.z=x<0?-.1:.1}
+for(const x of [-.052,.052]){ball(head,x,.018,.128,.032,.025,.012,white);ball(head,x,.018,.14,.016,.019,.009,iris);ball(head,x,.018,.148,.008,.012,.006,pupil);ball(head,x-.005,.026,.153,.004,.004,.003,white);const brow=part(head,new THREE.CapsuleGeometry(.009,.047,3,6),hairShade,x,.067,.13);brow.rotation.z=x<0?-.12:.12}
 ball(head,0,-.025,.145,.014,.02,.014,skin);
 const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,0,-.075,.128);mouth.rotation.z=Math.PI;
 // Pescoço e tronco afunilado: sem ombreiras gigantes nem esfera sobreposta
 part(player,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,1.535,0);
 const torso=new THREE.Group();torso.position.set(0,1.245,0);player.add(torso);
-const profile=[new THREE.Vector2(.135,-.255),new THREE.Vector2(.155,-.20),new THREE.Vector2(.15,-.10),new THREE.Vector2(.19,.015),new THREE.Vector2(.245,.14),new THREE.Vector2(.255,.235),new THREE.Vector2(.16,.27)];
+const profile=[new THREE.Vector2(.13,-.255),new THREE.Vector2(.15,-.20),new THREE.Vector2(.145,-.10),new THREE.Vector2(.19,.015),new THREE.Vector2(.265,.14),new THREE.Vector2(.275,.235),new THREE.Vector2(.16,.27)];
 part(torso,new THREE.LatheGeometry(profile,24),shirt,0,0,0);
 part(torso,new THREE.BoxGeometry(.025,.28,.008),shirtLight,0,.015,.193);
 // gola da camiseta
@@ -105,7 +117,7 @@ let joyPointer=null,lookPointer=null,lastLookX=0,lastLookY=0;
 function setStick(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=43;if(len>max){dx*=max/len;dy*=max/len}knob.style.left=(39+dx)+'px';knob.style.top=(39+dy)+'px';moveX=dx/max;moveZ=dy/max}
 pad.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;pad.setPointerCapture(e.pointerId);setStick(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setStick(e)});function releaseJoy(e){if(e.pointerId!==joyPointer)return;joyPointer=null;moveX=moveZ=0;knob.style.left='39px';knob.style.top='39px'}pad.addEventListener('pointerup',releaseJoy);pad.addEventListener('pointercancel',releaseJoy);
 lookzone.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.42)return;e.preventDefault();lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;lookzone.setPointerCapture(e.pointerId)});lookzone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;camYaw-=dx*.006;camPitch=Math.max(-.12,Math.min(1.12,camPitch+dy*.0045))});function releaseLook(e){if(e.pointerId===lookPointer)lookPointer=null}lookzone.addEventListener('pointerup',releaseLook);lookzone.addEventListener('pointercancel',releaseLook);
-const runBtn=document.querySelector('#run');runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true});for(const ev of ['pointerup','pointercancel','pointerleave'])runBtn.addEventListener(ev,()=>running=false);
+const runBtn=document.querySelector('#run');runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true;runBtn.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])runBtn.addEventListener(ev,()=>running=false);
 document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){yVel=7.2;onGround=false}});
 document.querySelector('#fullscreen').addEventListener('click',async()=>{try{if(window.AndroidGame?.fullscreen){window.AndroidGame.fullscreen();document.querySelector('#status').textContent='TELA CHEIA ATIVADA · MODO HORIZONTAL';return}if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');document.querySelector('#status').textContent='TELA CHEIA ATIVADA'}catch(e){document.querySelector('#status').textContent='O aparelho controla a tela cheia'}});
 const keys=new Set();addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='ShiftLeft')running=true;if(e.code==='Space'&&onGround){yVel=7.2;onGround=false}});addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ShiftLeft')running=false});
@@ -125,7 +137,14 @@ function animate(){
  const velocity=right.multiplyScalar(ix).add(forward.multiplyScalar(-iz));
  const moving=len>.08,sprint=running&&moving,speed=sprint?6.3:3.25;
  player.position.addScaledVector(velocity,speed*dt);
- if(moving)player.rotation.y=damp(player.rotation.y,Math.atan2(velocity.x,velocity.z),12,dt);
+ if(moving){
+  const targetYaw=Math.atan2(velocity.x,velocity.z);
+  const angleDelta=Math.atan2(Math.sin(targetYaw-player.rotation.y),Math.cos(targetYaw-player.rotation.y));
+  player.rotation.y+=angleDelta*(1-Math.exp(-12*dt));
+ }
+ // Impede atravessar a borda: a cerca também é um limite real do mapa.
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-MAP_EDGE+1,MAP_EDGE-1);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-MAP_EDGE+1,MAP_EDGE-1);
  const airborne=!onGround;
  const rate=sprint?9.8:6.4;
   if(moving&&!airborne)walkT+=dt*rate;
