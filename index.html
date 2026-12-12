@@ -31,10 +31,10 @@ window.addEventListener('error',e=>{showFatal('Erro JavaScript: '+(e.message||'f
 window.addEventListener('unhandledrejection',e=>{showFatal('Falha ao carregar: '+(e.reason?.message||'erro de rede ou módulo'))});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc8f2);scene.fog=new THREE.Fog(0x8bc8f2,40,125);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;document.body.appendChild(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();showFatal('O Android interrompeu o motor gráfico. Toque em tentar novamente.')});
 renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
-scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffffff,0x557744,1.65));const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(-9,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.camera.near=.5;sun.shadow.camera.far=55;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;sun.target.position.set(0,0,0);scene.add(sun);scene.add(sun.target);
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const MAP_EDGE=48;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(MAP_EDGE*2,MAP_EDGE*2),new THREE.MeshStandardMaterial({color:0x4f9b45}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
@@ -65,9 +65,11 @@ function loft(parent,rings,material,segments=32){
    vertices.push(Math.cos(a)*rx*organic,y,z+Math.sin(a)*rz*organic);
   }
  }
+ const ascending=rings[rings.length-1][0]>rings[0][0];
  for(let k=0;k<rings.length-1;k++)for(let j=0;j<segments;j++){
   const a=k*segments+j,b=k*segments+(j+1)%segments,c=(k+1)*segments+(j+1)%segments,d=(k+1)*segments+j;
-  indices.push(a,b,d,b,c,d);
+  // Corrige o sentido das faces: peito sobe, membros descem. As normais ficam viradas para fora.
+  if(ascending)indices.push(a,d,b,b,d,c);else indices.push(a,b,d,b,c,d);
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
  const mesh=part(parent,g,material);return mesh;
@@ -136,7 +138,7 @@ part(torso,new THREE.TubeGeometry(seamCurve,20,.0035,5,false),shirtLight);
 part(torso,new THREE.TorusGeometry(.065,.012,6,18),shirtShade,0,.245,0).rotation.x=Math.PI/2;
 torso.add(head);
 // Pelve e cinto discretos
-const hips=new THREE.Group();hips.position.y=.91;player.add(hips);
+const hips=new THREE.Group();hips.position.y=-.335;torso.add(hips);
 loft(hips,[[.035,.115,.082,0],[.005,.15,.105,0],[-.055,.158,.108,0],[-.12,.135,.098,0],[-.16,.105,.085,0]],pants,40);
 part(hips,new THREE.TorusGeometry(.125,.012,6,32),pantsShade,0,.012,0).rotation.x=Math.PI/2;
 part(hips,new THREE.BoxGeometry(.045,.04,.012),mat(0xc6a45d),0,-.015,.108);
@@ -164,7 +166,7 @@ function makeArm(x){
  bone(shoulder,.29,.061,.052,shirt);
  const elbow=new THREE.Group();elbow.position.y=-.32;shoulder.add(elbow);
  joint(elbow,.047,skin);
- bone(elbow,.29,.047,.043,shirt);
+ bone(elbow,.29,.047,.043,skin);
  const wrist=new THREE.Group();wrist.position.y=-.29;elbow.add(wrist);
  joint(wrist,.035,skin);
  ball(wrist,0,-.055,.012,.043,.058,.032,skin);
@@ -266,6 +268,10 @@ function animate(){
  const horizontal=Math.cos(camPitch)*camDistance,vertical=Math.sin(camPitch)*camDistance;
  const desired=new THREE.Vector3(player.position.x+Math.sin(camYaw)*horizontal,player.position.y+1.78+vertical,player.position.z+Math.cos(camYaw)*horizontal);
  camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+.98,player.position.z);
+ // A luz acompanha o personagem: a sombra deixa de ficar presa no ponto de nascimento.
+ sun.position.set(player.position.x-9,player.position.y+18,player.position.z+10);
+ sun.target.position.set(player.position.x,player.position.y,player.position.z);
+ sun.target.updateMatrixWorld();
  renderer.render(scene,camera);
 }
 animate();
