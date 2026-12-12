@@ -23,7 +23,6 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStand
 for(let i=0;i<48;i++){const x=(Math.random()-.5)*105,z=(Math.random()-.5)*105;if(Math.abs(x)<9&&Math.abs(z)<9)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,1.45,7),new THREE.MeshStandardMaterial({color:0x76502e}));trunk.position.set(x,.72,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.86,1),new THREE.MeshStandardMaterial({color:0x27753a}));crown.position.set(x,1.85,z);crown.castShadow=true;scene.add(crown)}
 const player=new THREE.Group();scene.add(player);
 // PERSONAGEM HUMANOIDE 3D — proporção de aproximadamente 7 cabeças
-const player=new THREE.Group();scene.add(player);
 const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const dark=mat(0x202631),shirt=mat(0x176fc1),shirtShade=mat(0x12569a),shirtLight=mat(0x348bd0),pants=mat(0x293342),pantsShade=mat(0x1c2633),skin=mat(0xd99f78),skinShade=mat(0xb97958),shoes=mat(0x171c25),sole=mat(0x090e15),white=mat(0xf7f8fb),iris=mat(0x477b9c),pupil=mat(0x152536),hair=mat(0xd9a52e),hairLight=mat(0xf4cf63),hairShade=mat(0x9c6d20);
 function part(parent,geo,material,x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
