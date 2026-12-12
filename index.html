@@ -54,13 +54,38 @@ const player=new THREE.Group();scene.add(player);
 const dark=mat(0x202631),shirt=mat(0x176fc1),shirtShade=mat(0x12569a),shirtLight=mat(0x348bd0),pants=mat(0x293342),pantsShade=mat(0x1c2633),skin=mat(0xd99f78),skinShade=mat(0xb97958),shoes=mat(0x171c25),sole=mat(0x090e15),white=mat(0xf7f8fb),iris=mat(0x477b9c),pupil=mat(0x152536),hair=mat(0xd9a52e),hairLight=mat(0xf4cf63),hairShade=mat(0x9c6d20);
 function part(parent,geo,material,x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function ball(parent,x,y,z,sx,sy,sz,material){const m=part(parent,new THREE.SphereGeometry(1,20,16),material,x,y,z);m.scale.set(sx,sy,sz);return m}
-function bone(parent,length,top,bottom,material){const radius=(top+bottom)*.5;const m=part(parent,new THREE.CapsuleGeometry(radius,Math.max(.04,length-radius*2),6,12),material,0,-length/2,0);return m}
-function joint(parent,r,material){return part(parent,new THREE.SphereGeometry(r,16,12),material)}
+// Superfícies orgânicas construídas por secções ovais suaves, sem blocos/cápsulas.
+function loft(parent,rings,material,segments=32){
+ const vertices=[],indices=[];
+ for(let k=0;k<rings.length;k++){
+  const [y,rx,rz,z=0]=rings[k];
+  for(let j=0;j<segments;j++){
+   const a=j/segments*Math.PI*2;
+   const organic=1+.018*Math.cos(a*2);
+   vertices.push(Math.cos(a)*rx*organic,y,z+Math.sin(a)*rz*organic);
+  }
+ }
+ for(let k=0;k<rings.length-1;k++)for(let j=0;j<segments;j++){
+  const a=k*segments+j,b=k*segments+(j+1)%segments,c=(k+1)*segments+(j+1)%segments,d=(k+1)*segments+j;
+  indices.push(a,b,d,b,c,d);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
+ const mesh=part(parent,g,material);return mesh;
+}
+function bone(parent,length,top,bottom,material){
+ const mid=(top+bottom)*.5;
+ return loft(parent,[[0,top*.78,top*.72],[-length*.08,top,top*.88],[-length*.28,mid*1.02,mid*.92],[-length*.56,mid*.91,mid*.86],[-length*.82,bottom*1.12,bottom],[-length,bottom*.78,bottom*.76]],material,24);
+}
+function joint(parent,r,material){return ball(parent,0,0,0,r,r*.92,r,material)}
 // Cabeça menor, pescoço curto e cabelo em mechas
 const head=new THREE.Group();head.position.set(0,.475,0);
-ball(head,0,0,0,.15,.185,.14,skin);
-ball(head,0,-.075,.035,.122,.095,.12,skin);
-ball(head,0,-.105,.025,.118,.06,.105,skin);
+// Crânio, maxilar e queixo modelados como um único volume de perfil humano.
+const skullProfile=[
+ new THREE.Vector2(.018,-.185),new THREE.Vector2(.082,-.17),new THREE.Vector2(.118,-.12),
+ new THREE.Vector2(.132,-.045),new THREE.Vector2(.145,.045),new THREE.Vector2(.139,.125),
+ new THREE.Vector2(.105,.175),new THREE.Vector2(.045,.195),new THREE.Vector2(.008,.19)
+];
+part(head,new THREE.LatheGeometry(skullProfile,40),skin);
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.025,-.005);head.add(hairRoot);
 const hairBack=new THREE.Group();hairBack.position.set(0,.015,-.105);hairRoot.add(hairBack);
 ball(hairRoot,0,.105,-.012,.15,.105,.145,hair);
@@ -97,16 +122,23 @@ const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,
 // Pescoço e tronco afunilado: o tronco é criado antes das peças ligadas a ele.
 const torso=new THREE.Group();torso.position.set(0,1.245,0);player.add(torso);
 const neck=part(torso,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,.29,0);
-const profile=[new THREE.Vector2(.13,-.255),new THREE.Vector2(.15,-.20),new THREE.Vector2(.145,-.10),new THREE.Vector2(.19,.015),new THREE.Vector2(.265,.14),new THREE.Vector2(.275,.235),new THREE.Vector2(.16,.27)];
-part(torso,new THREE.LatheGeometry(profile,40),shirt,0,0,0);
-part(torso,new THREE.BoxGeometry(.025,.28,.008),shirtLight,0,.015,.193);
+// Peito, caixa torácica e cintura numa única malha anatômica contínua.
+loft(torso,[
+ [-.285,.135,.092,0],[-.255,.155,.105,0],[-.205,.16,.108,0],
+ [-.13,.15,.098,0],[-.055,.158,.102,0],[.015,.19,.115,0],
+ [.105,.235,.122,0],[.175,.255,.116,0],[.225,.225,.105,0],
+ [.265,.155,.085,0]
+],shirt,48);
+// Costura frontal discreta, acompanhando a curvatura do peito.
+const seamCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.22,.105),new THREE.Vector3(0,-.10,.103),new THREE.Vector3(0,.02,.116),new THREE.Vector3(0,.16,.117)]);
+part(torso,new THREE.TubeGeometry(seamCurve,20,.0035,5,false),shirtLight);
 // gola da camiseta
 part(torso,new THREE.TorusGeometry(.065,.012,6,18),shirtShade,0,.245,0).rotation.x=Math.PI/2;
 torso.add(head);
 // Pelve e cinto discretos
 const hips=new THREE.Group();hips.position.y=.91;player.add(hips);
-part(hips,new THREE.CapsuleGeometry(.145,.13,5,12),pants,0,-.045,0);
-part(hips,new THREE.BoxGeometry(.29,.035,.19),pantsShade,0,-.015,.008);
+loft(hips,[[.035,.115,.082,0],[.005,.15,.105,0],[-.055,.158,.108,0],[-.12,.135,.098,0],[-.16,.105,.085,0]],pants,40);
+part(hips,new THREE.TorusGeometry(.125,.012,6,32),pantsShade,0,.012,0).rotation.x=Math.PI/2;
 part(hips,new THREE.BoxGeometry(.045,.04,.012),mat(0xc6a45d),0,-.015,.108);
 // Pernas longas com juntas pequenas e tênis proporcionais
 function makeLeg(x){
