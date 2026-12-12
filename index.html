@@ -22,27 +22,65 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));const sun=new THREE.Di
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:0x4f9b45}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const grid=new THREE.GridHelper(240,96,0x3b7935,0x57984e);grid.position.y=.012;scene.add(grid);
 for(let i=0;i<48;i++){const x=(Math.random()-.5)*105,z=(Math.random()-.5)*105;if(Math.abs(x)<9&&Math.abs(z)<9)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,1.45,7),new THREE.MeshStandardMaterial({color:0x76502e}));trunk.position.set(x,.72,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.86,1),new THREE.MeshStandardMaterial({color:0x27753a}));crown.position.set(x,1.85,z);crown.castShadow=true;scene.add(crown)}
 const player=new THREE.Group();scene.add(player);
-const dark=new THREE.MeshStandardMaterial({color:0x202631,roughness:.78});
-const shirt=new THREE.MeshStandardMaterial({color:0x2478c8,roughness:.72});
-const pants=new THREE.MeshStandardMaterial({color:0x273447,roughness:.82});
-const skin=new THREE.MeshStandardMaterial({color:0xd69a70,roughness:.8});
-const shoes=new THREE.MeshStandardMaterial({color:0x15191f,roughness:.9});
-function part(parent,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function sphere(parent,x,y,z,r,mat=dark){return part(parent,new THREE.SphereGeometry(r,20,16),mat,x,y,z)}
-function bone(parent,y1,y2,r,mat=dark){const h=Math.abs(y2-y1),m=part(parent,new THREE.CapsuleGeometry(r,Math.max(.02,h-r*1.5),5,10),mat,0,(y1+y2)/2,0);return m}
-sphere(player,0,1.83,0,.235,skin);
-part(player,new THREE.CylinderGeometry(.075,.085,.13,12),skin,0,1.57,0);
-const torso=part(player,new THREE.CapsuleGeometry(.19,.43,8,16),shirt,0,1.25,0);torso.scale.set(1.42,1.08,1.12);
-const chest=part(player,new THREE.SphereGeometry(.205,20,16),shirt,0,1.42,.015);chest.scale.set(1.42,1.02,.95);
-part(player,new THREE.SphereGeometry(.205,20,16),shirt,0,1.05,0).scale.set(1.28,.9,1.05);
+// PERSONAGEM 3D: corpo completo com hierarquia articulada (quadril, joelhos,
+// tornozelos, coluna, ombros, cotovelos e pulsos).
+const mat=(color,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const dark=mat(0x202631),shirt=mat(0x176fc1),shirtLight=mat(0x3195e8),pants=mat(0x273447),skin=mat(0xd69a70),shoes=mat(0x15191f),sole=mat(0x080d14),white=mat(0xf5f7fa),iris=mat(0x263c55),hair=mat(0x30251f),detail=mat(0x102e50);
+function part(parent,geo,material,x=0,y=0,z=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function sphere(parent,x,y,z,r,material){return part(parent,new THREE.SphereGeometry(r,20,16),material,x,y,z)}
+function segment(parent,length,radius,material,y=-length/2){return part(parent,new THREE.CapsuleGeometry(radius,Math.max(.02,length-radius*2),6,12),material,0,y,0)}
+// Cabeça, pescoço e rosto
+const head=new THREE.Group();head.position.set(0,1.91,0);player.add(head);
+sphere(head,0,0,0,.235,skin);
+sphere(head,0,.145,-.012,.225,hair); // cabelo
+sphere(head,0,.075,.17,.09,skin); // nariz
+for(const x of [-.085,.085]){sphere(head,x,.035,.195,.033,white);sphere(head,x,.035,.222,.018,iris);sphere(head,x,.035,.236,.008,dark)}
+part(head,new THREE.BoxGeometry(.105,.018,.012),dark,0,-.09,.205);
+sphere(head,-.17,-.035,-.005,.055,hair);sphere(head,.17,-.035,-.005,.055,hair);
+// Pescoço e tronco
+part(player,new THREE.CylinderGeometry(.075,.085,.16,14),skin,0,1.64,0);
+const torso=new THREE.Group();torso.position.set(0,1.25,0);player.add(torso);
+const body=part(torso,new THREE.CapsuleGeometry(.245,.48,8,18),shirt,0,0,0);body.scale.set(1.2,1.03,.9);
+const chest=part(torso,new THREE.SphereGeometry(.245,20,16),shirt,0,.19,.018);chest.scale.set(1.28,.72,.92);
+part(torso,new THREE.BoxGeometry(.12,.42,.012),shirtLight,0,.08,.226);
+part(torso,new THREE.BoxGeometry(.34,.07,.018),detail,0,-.23,.211);
+for(const x of [-.09,.09])sphere(torso,x,-.25,.225,.018,shirtLight);
+// Cintura e pelve
 const hips=new THREE.Group();hips.position.y=.91;player.add(hips);
-part(hips,new THREE.BoxGeometry(.31,.2,.2),pants,0,-.03,0);
-function makeLeg(x){const hip=new THREE.Group();hip.position.set(x,0,0);hips.add(hip);bone(hip,0,-.36,.105,pants);sphere(hip,0,-.36,0,.103,pants);const knee=new THREE.Group();knee.position.y=-.36;hip.add(knee);bone(knee,0,-.34,.09,pants);sphere(knee,0,-.34,0,.087,pants);const foot=part(knee,new THREE.BoxGeometry(.14,.105,.25),shoes,0,-.34,.075);return {hip,knee,foot}}
-const legs=[makeLeg(-.105),makeLeg(.105)];
+part(hips,new THREE.CapsuleGeometry(.19,.13,5,12),pants,0,-.03,0);
+part(hips,new THREE.BoxGeometry(.37,.07,.23),dark,0,-.015,.012);
+part(hips,new THREE.BoxGeometry(.07,.075,.025),mat(0xd5b36a),0,-.015,.14);
+// Pernas: coxa -> joelho -> canela -> tornozelo -> pé
+function makeLeg(x){
+ const hip=new THREE.Group();hip.position.set(x,0,0);hips.add(hip);
+ segment(hip,.43,.105,pants,-.215);
+ sphere(hip,0,-.405,0,.105,dark);
+ const knee=new THREE.Group();knee.position.y=-.42;hip.add(knee);
+ segment(knee,.39,.083,pants,-.195);
+ sphere(knee,0,-.37,.008,.085,pants);
+ const ankle=new THREE.Group();ankle.position.y=-.38;knee.add(ankle);
+ part(ankle,new THREE.BoxGeometry(.145,.12,.29),shoes,0,-.035,.075);
+ part(ankle,new THREE.BoxGeometry(.15,.035,.30),sole,0,-.095,.075);
+ return {hip,knee,foot:ankle};
+}
+const legs=[makeLeg(-.115),makeLeg(.115)];
+// Ombros, braços e mãos articulados
 const shoulders=new THREE.Group();shoulders.position.y=1.49;player.add(shoulders);
-function makeArm(x){const shoulder=new THREE.Group();shoulder.position.set(x,0,0);shoulders.add(shoulder);bone(shoulder,0,-.31,.095,shirt);sphere(shoulder,0,-.31,0,.092,shirt);const elbow=new THREE.Group();elbow.position.y=-.31;shoulder.add(elbow);bone(elbow,0,-.28,.078,shirt);sphere(elbow,0,-.28,0,.075,skin);sphere(elbow,0,-.32,.015,.073,skin);return {shoulder,elbow}}
-const arms=[makeArm(-.235),makeArm(.235)];
-sphere(shoulders,-.235,-.02,0,.09,shirt);sphere(shoulders,.235,-.02,0,.09,shirt);
+function makeArm(x){
+ const shoulder=new THREE.Group();shoulder.position.set(x,0,0);shoulders.add(shoulder);
+ sphere(shoulder,0,-.015,0,.115,shirt);
+ segment(shoulder,.37,.087,shirt,-.195);
+ const elbow=new THREE.Group();elbow.position.y=-.38;shoulder.add(elbow);
+ sphere(elbow,0,0,0,.082,skin);
+ segment(elbow,.34,.072,shirtLight,-.17);
+ const wrist=new THREE.Group();wrist.position.y=-.34;elbow.add(wrist);
+ part(wrist,new THREE.CapsuleGeometry(.068,.105,4,10),skin,0,-.085,0);
+ for(let i=0;i<4;i++)part(wrist,new THREE.CapsuleGeometry(.012,.055,3,6),skin,-.038+i*.025,-.17,.018);
+ return {shoulder,elbow,wrist};
+}
+const arms=[makeArm(-.29),makeArm(.29)];
+// Pequenos detalhes visuais nos ombros e costas
+for(const x of [-.29,.29])sphere(shoulders,x,-.07,-.015,.12,shirtLight);
 let moveX=0,moveZ=0,running=false,walkT=0,yVel=0,onGround=true;let camYaw=0,camPitch=.32,camDistance=7.2;const pad=document.querySelector('#pad'),knob=document.querySelector('#knob'),lookzone=document.querySelector('#lookzone');
 let joyPointer=null,lookPointer=null,lastLookX=0,lastLookY=0;
 function setStick(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=43;if(len>max){dx*=max/len;dy*=max/len}knob.style.left=(39+dx)+'px';knob.style.top=(39+dy)+'px';moveX=dx/max;moveZ=dy/max}
