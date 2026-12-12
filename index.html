@@ -69,9 +69,9 @@ for(let i=0;i<3;i++){const tuft=part(hairBack,new THREE.CapsuleGeometry(.018,.07
 for(const x of [-.052,.052]){ball(head,x,.018,.128,.032,.025,.012,white);ball(head,x,.018,.14,.016,.019,.009,iris);ball(head,x,.018,.148,.008,.012,.006,pupil);ball(head,x-.005,.026,.153,.004,.004,.003,white);const brow=part(head,new THREE.CapsuleGeometry(.009,.047,3,6),hairShade,x,.067,.13);brow.rotation.z=x<0?-.12:.12}
 ball(head,0,-.025,.145,.014,.02,.014,skin);
 const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,0,-.075,.128);mouth.rotation.z=Math.PI;
-// Pescoço e tronco afunilado: sem ombreiras gigantes nem esfera sobreposta
-const neck=part(torso,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,.29,0);
+// Pescoço e tronco afunilado: o tronco é criado antes das peças ligadas a ele.
 const torso=new THREE.Group();torso.position.set(0,1.245,0);player.add(torso);
+const neck=part(torso,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,.29,0);
 const profile=[new THREE.Vector2(.13,-.255),new THREE.Vector2(.15,-.20),new THREE.Vector2(.145,-.10),new THREE.Vector2(.19,.015),new THREE.Vector2(.265,.14),new THREE.Vector2(.275,.235),new THREE.Vector2(.16,.27)];
 part(torso,new THREE.LatheGeometry(profile,24),shirt,0,0,0);
 part(torso,new THREE.BoxGeometry(.025,.28,.008),shirtLight,0,.015,.193);
