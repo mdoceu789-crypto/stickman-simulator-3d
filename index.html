@@ -45,18 +45,20 @@ const head=new THREE.Group();head.position.set(0,1.72,0);player.add(head);
 ball(head,0,0,0,.15,.185,.14,skin);
 ball(head,0,-.075,.035,.122,.095,.12,skin);
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.025,-.005);head.add(hairRoot);
+const hairBack=new THREE.Group();hairBack.position.set(0,.015,-.105);hairRoot.add(hairBack);
 ball(hairRoot,0,.105,-.012,.15,.105,.145,hair);
 ball(hairRoot,0,.045,.105,.145,.055,.065,hairLight);
 // Franja curta penteada para o lado; laterais rentes, sem cabelo comprido tipo bob
 for(let i=0;i<6;i++){const x=(i-2.5)*.045;const lock=part(hairRoot,new THREE.CapsuleGeometry(.019,.075,4,8),i%2?hairLight:hair,x,.048,.128);lock.rotation.z=-.24+(i*.075);lock.rotation.x=-.16}
 for(const s of [-1,1]){ball(hairRoot,s*.128,.025,-.005,.032,.065,.095,hairShade);ball(hairRoot,s*.095,-.025,-.105,.045,.055,.05,hair)}
+for(let i=0;i<3;i++){const tuft=part(hairBack,new THREE.CapsuleGeometry(.018,.075,4,8),i===1?hairLight:hair,(i-1)*.045,-.025,-.005);tuft.rotation.x=-.7;tuft.rotation.z=(i-1)*.16}
 for(const x of [-.052,.052]){ball(head,x,.018,.128,.032,.025,.012,white);ball(head,x,.018,.14,.016,.019,.009,iris);ball(head,x,.018,.148,.008,.012,.006,pupil);ball(head,x-.005,.026,.153,.004,.004,.003,white);const brow=part(head,new THREE.CapsuleGeometry(.006,.042,3,6),hair,x,.065,.13);brow.rotation.z=x<0?-.1:.1}
 ball(head,0,-.025,.145,.014,.02,.014,skin);
 const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,0,-.075,.128);mouth.rotation.z=Math.PI;
 // Pescoço e tronco afunilado: sem ombreiras gigantes nem esfera sobreposta
 part(player,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,1.535,0);
 const torso=new THREE.Group();torso.position.set(0,1.245,0);player.add(torso);
-const profile=[new THREE.Vector2(.135,-.255),new THREE.Vector2(.16,-.20),new THREE.Vector2(.155,-.10),new THREE.Vector2(.185,.015),new THREE.Vector2(.225,.14),new THREE.Vector2(.215,.235),new THREE.Vector2(.145,.27)];
+const profile=[new THREE.Vector2(.135,-.255),new THREE.Vector2(.155,-.20),new THREE.Vector2(.15,-.10),new THREE.Vector2(.19,.015),new THREE.Vector2(.245,.14),new THREE.Vector2(.255,.235),new THREE.Vector2(.16,.27)];
 part(torso,new THREE.LatheGeometry(profile,24),shirt,0,0,0);
 part(torso,new THREE.BoxGeometry(.025,.28,.008),shirtLight,0,.015,.193);
 // gola da camiseta
@@ -83,6 +85,7 @@ function makeLeg(x){
 const legs=[makeLeg(-.092),makeLeg(.092)];
 // Braços ligados aos ombros, com antebraços e mãos em escala humana
 const shoulders=new THREE.Group();shoulders.position.y=1.43;player.add(shoulders);
+ball(shoulders,0,.005,0,.29,.105,.12,shirt);
 function makeArm(x){
  const shoulder=new THREE.Group();shoulder.position.set(x,0,0);shoulders.add(shoulder);
  joint(shoulder,.075,shirt);
@@ -124,51 +127,39 @@ function animate(){
  player.position.addScaledVector(velocity,speed*dt);
  if(moving)player.rotation.y=damp(player.rotation.y,Math.atan2(velocity.x,velocity.z),12,dt);
  const airborne=!onGround;
- const rate=sprint?10.8:7.3;
- if(moving&&!airborne){
-  walkT+=dt*rate;
-  const p=walkT, s=Math.sin(p), c0=Math.cos(p);
-  const amp=sprint?1.0:.72;
-  // Alternating leg swing with knee lift during recovery and slight ankle push-off.
-  const lSwing=s*amp,rSwing=-s*amp;
-  legs[0].hip.rotation.x=lSwing;legs[1].hip.rotation.x=rSwing;
-  legs[0].knee.rotation.x=Math.max(0,-c0)*(sprint?1.02:.72)+Math.max(0,-s)*.12;
-  legs[1].knee.rotation.x=Math.max(0,c0)*(sprint?1.02:.72)+Math.max(0,s)*.12;
-  legs[0].foot.rotation.x=-Math.max(0,c0)*.24+Math.max(0,-c0)*.10;
-  legs[1].foot.rotation.x=-Math.max(0,-c0)*.24+Math.max(0,c0)*.10;
-  // Arms swing opposite to legs; elbows bend naturally more while sprinting.
-  arms[0].shoulder.rotation.x=-lSwing*(sprint ? .82 : .58);
-  arms[1].shoulder.rotation.x=-rSwing*(sprint ? .82 : .58);
-  arms[0].elbow.rotation.x=-(sprint ? .42 : .20)+Math.max(0,s)*.12;
-  arms[1].elbow.rotation.x=-(sprint ? .42 : .20)+Math.max(0,-s)*.12;
-  arms[0].wrist.rotation.x=-.08+Math.sin(p)*.04;
-  arms[1].wrist.rotation.x=-.08-Math.sin(p)*.04;
-  // Pelvis, chest and shoulders counter-rotate like a real gait.
-  hips.rotation.y=Math.sin(p)*.035;
-  hips.rotation.z=-s*.025;
-  torso.rotation.y=-Math.sin(p)*.025;
-  torso.rotation.x=sprint?-.075:-.018;
-  torso.rotation.z=s*.012;
-  shoulders.rotation.y=-Math.sin(p)*.025;
-  shoulders.rotation.z=s*.012;
-  const bob=Math.abs(Math.cos(p*2))*(sprint ? .025 : .014);
-  torso.position.y=1.245+bob;
-  head.rotation.x=sprint?-.035:0;
-  head.rotation.z=-s*.012;
-  hairRoot.rotation.x=-.035-(sprint ? .10 : .025)+Math.sin(p*1.5)*(sprint ? .065 : .025);
-  hairRoot.rotation.z=Math.sin(p*.8)*(sprint ? .06 : .02);
- }else if(!airborne){
-  const relax=1-Math.exp(-12*dt);
-  for(const l of legs){l.hip.rotation.x*=1-relax;l.knee.rotation.x*=1-relax;l.foot.rotation.x*=1-relax}
-  for(const a of arms){a.shoulder.rotation.x*=1-relax;a.elbow.rotation.x=damp(a.elbow.rotation.x,-.04,8,dt);a.wrist.rotation.x*=1-relax}
-  hips.rotation.y*=1-relax;hips.rotation.z*=1-relax;
-  torso.rotation.x*=1-relax;torso.rotation.y*=1-relax;torso.rotation.z*=1-relax;
-  shoulders.rotation.y*=1-relax;shoulders.rotation.z*=1-relax;
-  head.rotation.x*=1-relax;head.rotation.z*=1-relax;
-  hairRoot.rotation.x*=1-relax;hairRoot.rotation.z*=1-relax;
-  torso.position.y=damp(torso.position.y,1.245+Math.sin(performance.now()*.0018)*.003,5,dt);
- }
- // Gravity and grounded state.
+ const rate=sprint?9.8:6.4;
+  if(moving&&!airborne)walkT+=dt*rate;
+  const phase=walkT,swing=Math.sin(phase);
+  const stride=sprint?.82:.56;
+  for(let i=0;i<2;i++){
+   const sign=i===0?1:-1,leg=legs[i],arm=arms[i];
+   const targetHip=moving&&!airborne?sign*swing*stride:0;
+   const targetKnee=moving&&!airborne?Math.max(0,-sign*Math.cos(phase))*(sprint?.95:.72):0;
+   const targetFoot=moving&&!airborne?Math.max(0,sign*Math.cos(phase))*.28-Math.max(0,-sign*Math.cos(phase))*.12:0;
+   leg.hip.rotation.x=damp(leg.hip.rotation.x,targetHip,14,dt);
+   leg.knee.rotation.x=damp(leg.knee.rotation.x,targetKnee,13,dt);
+   leg.foot.rotation.x=damp(leg.foot.rotation.x,targetFoot,13,dt);
+   arm.shoulder.rotation.x=damp(arm.shoulder.rotation.x,moving&&!airborne?-targetHip*(sprint?.9:.72):0,12,dt);
+   arm.shoulder.rotation.z=damp(arm.shoulder.rotation.z,moving?sign*-.035:0,10,dt);
+   arm.elbow.rotation.x=damp(arm.elbow.rotation.x,moving?-(sprint?.48:.24):-.06,10,dt);
+   arm.wrist.rotation.x=damp(arm.wrist.rotation.x,moving?-.10:0,10,dt);
+  }
+  const bob=moving&&!airborne?Math.abs(Math.sin(phase*2))*(sprint?.035:.022):Math.sin(performance.now()*.0018)*.003;
+  hips.rotation.y=damp(hips.rotation.y,moving&&!airborne?-swing*.045:0,9,dt);
+  hips.rotation.z=damp(hips.rotation.z,moving&&!airborne?-swing*.018:0,9,dt);
+  torso.rotation.y=damp(torso.rotation.y,moving&&!airborne?swing*.025:0,8,dt);
+  torso.rotation.x=damp(torso.rotation.x,moving&&!airborne?(sprint?-.09:-.025):0,8,dt);
+  torso.rotation.z=damp(torso.rotation.z,moving&&!airborne?swing*.012:0,8,dt);
+  shoulders.rotation.y=damp(shoulders.rotation.y,moving&&!airborne?-swing*.025:0,8,dt);
+  torso.position.y=damp(torso.position.y,1.245+bob,10,dt);
+  head.rotation.x=damp(head.rotation.x,moving&&!airborne?(sprint?-.035:0):0,8,dt);
+  head.rotation.z=damp(head.rotation.z,moving&&!airborne?-swing*.018:0,9,dt);
+  const hairMotion=moving&&!airborne?1:0;
+  hairRoot.rotation.x=damp(hairRoot.rotation.x,hairMotion?-.045-(sprint?.13:.045)+Math.sin(phase*1.5)*(sprint?.09:.045):0,7,dt);
+  hairRoot.rotation.z=damp(hairRoot.rotation.z,hairMotion?Math.sin(phase*.8)*(sprint?.085:.04):0,7,dt);
+  hairBack.rotation.x=damp(hairBack.rotation.x,hairMotion?Math.sin(phase*1.5+.8)*(sprint?.28:.16):0,6,dt);
+  hairBack.rotation.z=damp(hairBack.rotation.z,hairMotion?Math.sin(phase+.4)*(sprint?.16:.08):0,6,dt);
+  // Gravity and grounded state.
  yVel-=18*dt;player.position.y+=yVel*dt;
  if(player.position.y<=0){player.position.y=0;yVel=0;onGround=true}else onGround=false;
  const inAir=!onGround;
