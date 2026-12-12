@@ -31,19 +31,20 @@ function bone(parent,length,top,bottom,material){const m=part(parent,new THREE.C
 function joint(parent,r,material){return part(parent,new THREE.SphereGeometry(r,16,12),material)}
 // Cabeça menor, pescoço curto e cabelo em mechas
 const head=new THREE.Group();head.position.set(0,1.72,0);player.add(head);
-ball(head,0,0,0,.145,.185,.14,skin);
+ball(head,0,0,0,.15,.185,.14,skin);\nball(head,0,-.075,.035,.122,.095,.12,skin);
 const hairRoot=new THREE.Group();hairRoot.position.set(0,.025,-.005);head.add(hairRoot);
 ball(hairRoot,0,.105,-.012,.15,.105,.145,hair);
-ball(hairRoot,0,.045,.105,.145,.065,.075,hairLight);
-for(let i=0;i<5;i++){const x=(i-2)*.052;const lock=part(hairRoot,new THREE.CapsuleGeometry(.022,.085,4,8),i%2?hairLight:hair,x,.035,.125);lock.rotation.z=(i-2)*-.12;lock.rotation.x=-.18}
-for(const s of [-1,1]){const side=part(hairRoot,new THREE.CapsuleGeometry(.027,.13,4,8),hair,s*.125,-.035,.005);side.rotation.z=s*-.12;const back=part(hairRoot,new THREE.CapsuleGeometry(.035,.13,4,8),s>0?hairLight:hairShade,s*.075,-.085,-.095);back.rotation.z=s*.13}
+ball(hairRoot,0,.045,.105,.145,.055,.065,hairLight);
+// Franja curta penteada para o lado; laterais rentes, sem cabelo comprido tipo bob
+for(let i=0;i<6;i++){const x=(i-2.5)*.045;const lock=part(hairRoot,new THREE.CapsuleGeometry(.019,.075,4,8),i%2?hairLight:hair,x,.048,.128);lock.rotation.z=-.24+(i*.075);lock.rotation.x=-.16}
+for(const s of [-1,1]){ball(hairRoot,s*.128,.025,-.005,.032,.065,.095,hairShade);ball(hairRoot,s*.095,-.025,-.105,.045,.055,.05,hair)}
 for(const x of [-.052,.052]){ball(head,x,.018,.128,.032,.025,.012,white);ball(head,x,.018,.14,.016,.019,.009,iris);ball(head,x,.018,.148,.008,.012,.006,pupil);ball(head,x-.005,.026,.153,.004,.004,.003,white);const brow=part(head,new THREE.CapsuleGeometry(.006,.042,3,6),hair,x,.065,.13);brow.rotation.z=x<0?-.1:.1}
 ball(head,0,-.025,.145,.014,.02,.014,skin);
 const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,0,-.075,.128);mouth.rotation.z=Math.PI;
 // Pescoço e tronco afunilado: sem ombreiras gigantes nem esfera sobreposta
-part(player,new THREE.CylinderGeometry(.045,.05,.11,14),skin,0,1.535,0);
+part(player,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,1.535,0);
 const torso=new THREE.Group();torso.position.set(0,1.245,0);player.add(torso);
-const profile=[new THREE.Vector2(.125,-.255),new THREE.Vector2(.15,-.20),new THREE.Vector2(.145,-.10),new THREE.Vector2(.17,.015),new THREE.Vector2(.205,.14),new THREE.Vector2(.19,.235),new THREE.Vector2(.13,.27)];
+const profile=[new THREE.Vector2(.135,-.255),new THREE.Vector2(.16,-.20),new THREE.Vector2(.155,-.10),new THREE.Vector2(.185,.015),new THREE.Vector2(.225,.14),new THREE.Vector2(.215,.235),new THREE.Vector2(.145,.27)];
 part(torso,new THREE.LatheGeometry(profile,24),shirt,0,0,0);
 part(torso,new THREE.BoxGeometry(.025,.28,.008),shirtLight,0,.015,.193);
 // gola da camiseta
@@ -74,16 +75,16 @@ function makeArm(x){
  const shoulder=new THREE.Group();shoulder.position.set(x,0,0);shoulders.add(shoulder);
  joint(shoulder,.075,shirt);
  bone(shoulder,.29,.061,.052,shirt);
- const elbow=new THREE.Group();elbow.position.y=-.29;shoulder.add(elbow);
+ const elbow=new THREE.Group();elbow.position.y=-.32;shoulder.add(elbow);
  joint(elbow,.047,skin);
- bone(elbow,.265,.045,.038,shirt);
- const wrist=new THREE.Group();wrist.position.y=-.265;elbow.add(wrist);
+ bone(elbow,.29,.049,.041,shirt);
+ const wrist=new THREE.Group();wrist.position.y=-.29;elbow.add(wrist);
  joint(wrist,.035,skin);
  ball(wrist,0,-.055,.012,.043,.058,.032,skin);
  for(let i=0;i<4;i++){const finger=part(wrist,new THREE.CapsuleGeometry(.008,.045,3,6),skin,-.027+i*.018,-.105,.025);finger.rotation.x=-.15}
  return {shoulder,elbow,wrist};
 }
-const arms=[makeArm(-.235),makeArm(.235)];
+const arms=[makeArm(-.255),makeArm(.255)];
 let moveX=0,moveZ=0,running=false,walkT=0,yVel=0,onGround=true;let camYaw=0,camPitch=.32,camDistance=7.2;const pad=document.querySelector('#pad'),knob=document.querySelector('#knob'),lookzone=document.querySelector('#lookzone');
 let joyPointer=null,lookPointer=null,lastLookX=0,lastLookY=0;
 function setStick(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=43;if(len>max){dx*=max/len;dy*=max/len}knob.style.left=(39+dx)+'px';knob.style.top=(39+dy)+'px';moveX=dx/max;moveZ=dy/max}
@@ -93,10 +94,11 @@ const runBtn=document.querySelector('#run');runBtn.addEventListener('pointerdown
 document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){yVel=7.2;onGround=false}});
 document.querySelector('#fullscreen').addEventListener('click',async()=>{try{if(window.AndroidGame?.fullscreen){window.AndroidGame.fullscreen();document.querySelector('#status').textContent='TELA CHEIA ATIVADA · MODO HORIZONTAL';return}if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');document.querySelector('#status').textContent='TELA CHEIA ATIVADA'}catch(e){document.querySelector('#status').textContent='O aparelho controla a tela cheia'}});
 const keys=new Set();addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='ShiftLeft')running=true;if(e.code==='Space'&&onGround){yVel=7.2;onGround=false}});addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ShiftLeft')running=false});
-const clock=new THREE.Clock();let wasAirborne=false,landBlend=0;
+const clock=new THREE.Clock();let wasAirborne=false,landBlend=0,landTime=0;
+const damp=(v,target,rate,dt)=>v+(target-v)*(1-Math.exp(-rate*dt));
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.035);
+ const dt=Math.min(clock.getDelta(),.033);
  let ix=moveX,iz=moveZ;
  if(keys.has('KeyA')||keys.has('ArrowLeft'))ix=-1;
  if(keys.has('KeyD')||keys.has('ArrowRight'))ix=1;
@@ -106,57 +108,81 @@ function animate(){
  const forward=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
  const right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));
  const velocity=right.multiplyScalar(ix).add(forward.multiplyScalar(-iz));
- const moving=len>.08,sprint=running&&moving,speed=sprint?7.2:3.7;
+ const moving=len>.08,sprint=running&&moving,speed=sprint?6.3:3.25;
  player.position.addScaledVector(velocity,speed*dt);
+ if(moving)player.rotation.y=damp(player.rotation.y,Math.atan2(velocity.x,velocity.z),12,dt);
  const airborne=!onGround;
- if(moving&&!airborne)player.rotation.y=Math.atan2(velocity.x,velocity.z);
+ const rate=sprint?10.8:7.3;
  if(moving&&!airborne){
-  walkT+=dt*(sprint?13.5:8.2);
-  const phase=walkT,sw=Math.sin(phase),lift=Math.max(0,Math.cos(phase));
-  const amp=sprint?1:.68;
-  legs[0].hip.rotation.x=sw*amp;legs[1].hip.rotation.x=-sw*amp;
-  legs[0].knee.rotation.x=Math.max(0,-sw)*(sprint?1.0:.58);
-  legs[1].knee.rotation.x=Math.max(0,sw)*(sprint?1.0:.58);
-  legs[0].foot.rotation.x=-Math.max(0,sw)*.22;legs[1].foot.rotation.x=-Math.max(0,-sw)*.22;
-  arms[0].shoulder.rotation.x=-sw*(sprint?.78:.52);arms[1].shoulder.rotation.x=sw*(sprint?.78:.52);
-  arms[0].elbow.rotation.x=sprint?-.38:-.12;arms[1].elbow.rotation.x=sprint?-.38:-.12;
-  torso.position.y=1.245+Math.abs(Math.cos(phase*2))*(sprint?.045:.022);
-  torso.rotation.x=sprint?-.10:-.025;torso.rotation.z=Math.sin(phase)*.018;
-  hips.rotation.z=-Math.sin(phase)*.018;
-  shoulders.rotation.z=Math.sin(phase)*.018;
-  hairRoot.rotation.x=-.06-(sprint?.12:.035)+Math.sin(phase*1.6)*(sprint?.09:.035);
-  hairRoot.rotation.z=Math.sin(phase*.8)*(sprint?.07:.025);
-  head.rotation.x=sprint?-.025:0;
+  walkT+=dt*rate;
+  const p=walkT, s=Math.sin(p), c0=Math.cos(p);
+  const amp=sprint?1.0:.72;
+  // Alternating leg swing with knee lift during recovery and slight ankle push-off.
+  const lSwing=s*amp,rSwing=-s*amp;
+  legs[0].hip.rotation.x=lSwing;legs[1].hip.rotation.x=rSwing;
+  legs[0].knee.rotation.x=Math.max(0,-c0)*(sprint?1.02:.72)+Math.max(0,-s)*.12;
+  legs[1].knee.rotation.x=Math.max(0,c0)*(sprint?1.02:.72)+Math.max(0,s)*.12;
+  legs[0].foot.rotation.x=-Math.max(0,c0)*.24+Math.max(0,-c0)*.10;
+  legs[1].foot.rotation.x=-Math.max(0,-c0)*.24+Math.max(0,c0)*.10;
+  // Arms swing opposite to legs; elbows bend naturally more while sprinting.
+  arms[0].shoulder.rotation.x=-lSwing*(sprint?.82:.58);
+  arms[1].shoulder.rotation.x=-rSwing*(sprint?.82:.58);
+  arms[0].elbow.rotation.x=-(sprint?.42:.20)+Math.max(0,s)*.12;
+  arms[1].elbow.rotation.x=-(sprint?.42:.20)+Math.max(0,-s)*.12;
+  arms[0].wrist.rotation.x=-.08+Math.sin(p)*.04;
+  arms[1].wrist.rotation.x=-.08-Math.sin(p)*.04;
+  // Pelvis, chest and shoulders counter-rotate like a real gait.
+  hips.rotation.y=Math.sin(p)*.035;
+  hips.rotation.z=-s*.025;
+  torso.rotation.y=-Math.sin(p)*.025;
+  torso.rotation.x=sprint?-.075:-.018;
+  torso.rotation.z=s*.012;
+  shoulders.rotation.y=-Math.sin(p)*.025;
+  shoulders.rotation.z=s*.012;
+  const bob=Math.abs(Math.cos(p*2))*(sprint?.025:.014);
+  torso.position.y=1.245+bob;
+  head.rotation.x=sprint?-.035:0;
+  head.rotation.z=-s*.012;
+  hairRoot.rotation.x=-.035-(sprint?.10:.025)+Math.sin(p*1.5)*(sprint?.065:.025);
+  hairRoot.rotation.z=Math.sin(p*.8)*(sprint?.06:.02);
  }else if(!airborne){
-  const relax=Math.min(1,dt*10);
-  torso.position.y+=(1.245-torso.position.y)*relax;
+  const relax=1-Math.exp(-12*dt);
   for(const l of legs){l.hip.rotation.x*=1-relax;l.knee.rotation.x*=1-relax;l.foot.rotation.x*=1-relax}
-  for(const a of arms){a.shoulder.rotation.x*=1-relax;a.elbow.rotation.x*=1-relax}
-  torso.rotation.x*=1-relax;torso.rotation.z*=1-relax;hips.rotation.z*=1-relax;shoulders.rotation.z*=1-relax;
-  head.rotation.x*=1-relax;hairRoot.rotation.x*=1-relax;hairRoot.rotation.z*=1-relax;
-  torso.position.y+=Math.sin(performance.now()*.002)*.0015;
+  for(const a of arms){a.shoulder.rotation.x*=1-relax;a.elbow.rotation.x=damp(a.elbow.rotation.x,-.04,8,dt);a.wrist.rotation.x*=1-relax}
+  hips.rotation.y*=1-relax;hips.rotation.z*=1-relax;
+  torso.rotation.x*=1-relax;torso.rotation.y*=1-relax;torso.rotation.z*=1-relax;
+  shoulders.rotation.y*=1-relax;shoulders.rotation.z*=1-relax;
+  head.rotation.x*=1-relax;head.rotation.z*=1-relax;
+  hairRoot.rotation.x*=1-relax;hairRoot.rotation.z*=1-relax;
+  torso.position.y=damp(torso.position.y,1.245+Math.sin(performance.now()*.0018)*.003,5,dt);
  }
- yVel-=17*dt;player.position.y+=yVel*dt;
+ // Gravity and grounded state.
+ yVel-=18*dt;player.position.y+=yVel*dt;
  if(player.position.y<=0){player.position.y=0;yVel=0;onGround=true}else onGround=false;
  const inAir=!onGround;
  if(inAir){
   const rising=yVel>0;
-  torso.position.y=1.245;torso.rotation.x=rising?-.13:.10;
-  legs[0].hip.rotation.x=-.38;legs[1].hip.rotation.x=.30;
-  legs[0].knee.rotation.x=.72;legs[1].knee.rotation.x=.42;
-  legs[0].foot.rotation.x=-.18;legs[1].foot.rotation.x=-.12;
-  arms[0].shoulder.rotation.x=-1.0;arms[1].shoulder.rotation.x=-1.0;
-  arms[0].elbow.rotation.x=-.35;arms[1].elbow.rotation.x=-.35;
-  hairRoot.rotation.x=.12;
+  torso.position.y=1.245;torso.rotation.x=rising?-.12:.12;
+  hips.rotation.x=0;
+  legs[0].hip.rotation.x=rising?-.30:-.48;legs[1].hip.rotation.x=rising?-.18:-.38;
+  legs[0].knee.rotation.x=.62;legs[1].knee.rotation.x=.52;
+  legs[0].foot.rotation.x=-.16;legs[1].foot.rotation.x=-.12;
+  arms[0].shoulder.rotation.x=-.82;arms[1].shoulder.rotation.x=-.82;
+  arms[0].elbow.rotation.x=-.48;arms[1].elbow.rotation.x=-.48;
+  head.rotation.x=-.04;hairRoot.rotation.x=.13;
  }else if(wasAirborne){
-  landBlend=.18;
-  torso.rotation.x=.12;
-  legs[0].knee.rotation.x=.25;legs[1].knee.rotation.x=.25;
+  landBlend=.22;landTime=0;
  }
- if(landBlend>0){landBlend=Math.max(0,landBlend-dt);const k=landBlend/.18;torso.rotation.x=.12*k;legs[0].knee.rotation.x=.25*k;legs[1].knee.rotation.x=.25*k}
+ if(landBlend>0){
+  landTime+=dt;landBlend=Math.max(0,landBlend-dt);
+  const k=landBlend/.22;
+  torso.rotation.x=.16*k;
+  legs[0].knee.rotation.x=.36*k;legs[1].knee.rotation.x=.36*k;
+  torso.position.y=1.245-.045*Math.sin(Math.PI*Math.min(1,landTime/.22))*k;
+ }
  wasAirborne=inAir;
  const horizontal=Math.cos(camPitch)*camDistance,vertical=Math.sin(camPitch)*camDistance;
- const desired=new THREE.Vector3(player.position.x+Math.sin(camYaw)*horizontal,player.position.y+1.85+vertical,player.position.z+Math.cos(camYaw)*horizontal);
+ const desired=new THREE.Vector3(player.position.x+Math.sin(camYaw)*horizontal,player.position.y+1.78+vertical,player.position.z+Math.cos(camYaw)*horizontal);
  camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+.98,player.position.z);
  renderer.render(scene,camera);
 }
