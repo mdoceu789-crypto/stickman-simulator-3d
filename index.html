@@ -54,7 +54,7 @@ function ball(parent,x,y,z,sx,sy,sz,material){const m=part(parent,new THREE.Sphe
 function bone(parent,length,top,bottom,material){const m=part(parent,new THREE.CylinderGeometry(top,bottom,length,16,1),material,0,-length/2,0);return m}
 function joint(parent,r,material){return part(parent,new THREE.SphereGeometry(r,16,12),material)}
 // Cabeça menor, pescoço curto e cabelo em mechas
-const head=new THREE.Group();head.position.set(0,1.72,0);player.add(head);
+const head=new THREE.Group();head.position.set(0,.475,0);
 ball(head,0,0,0,.15,.185,.14,skin);
 ball(head,0,-.075,.035,.122,.095,.12,skin);
 ball(head,0,-.105,.025,.118,.06,.105,skin);
@@ -70,13 +70,14 @@ for(const x of [-.052,.052]){ball(head,x,.018,.128,.032,.025,.012,white);ball(he
 ball(head,0,-.025,.145,.014,.02,.014,skin);
 const mouth=part(head,new THREE.TorusGeometry(.021,.003,5,14,Math.PI),skinShade,0,-.075,.128);mouth.rotation.z=Math.PI;
 // Pescoço e tronco afunilado: sem ombreiras gigantes nem esfera sobreposta
-part(player,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,1.535,0);
+const neck=part(torso,new THREE.CylinderGeometry(.055,.06,.13,14),skin,0,.29,0);
 const torso=new THREE.Group();torso.position.set(0,1.245,0);player.add(torso);
 const profile=[new THREE.Vector2(.13,-.255),new THREE.Vector2(.15,-.20),new THREE.Vector2(.145,-.10),new THREE.Vector2(.19,.015),new THREE.Vector2(.265,.14),new THREE.Vector2(.275,.235),new THREE.Vector2(.16,.27)];
 part(torso,new THREE.LatheGeometry(profile,24),shirt,0,0,0);
 part(torso,new THREE.BoxGeometry(.025,.28,.008),shirtLight,0,.015,.193);
 // gola da camiseta
 part(torso,new THREE.TorusGeometry(.065,.012,6,18),shirtShade,0,.245,0).rotation.x=Math.PI/2;
+torso.add(head);
 // Pelve e cinto discretos
 const hips=new THREE.Group();hips.position.y=.91;player.add(hips);
 part(hips,new THREE.CapsuleGeometry(.145,.13,5,12),pants,0,-.045,0);
@@ -98,8 +99,8 @@ function makeLeg(x){
 }
 const legs=[makeLeg(-.092),makeLeg(.092)];
 // Braços ligados aos ombros, com antebraços e mãos em escala humana
-const shoulders=new THREE.Group();shoulders.position.y=1.43;player.add(shoulders);
-ball(shoulders,0,.005,0,.29,.105,.12,shirt);
+const shoulders=new THREE.Group();shoulders.position.y=.185;torso.add(shoulders);
+ball(shoulders,0,.005,0,.245,.075,.105,shirt);
 function makeArm(x){
  const shoulder=new THREE.Group();shoulder.position.set(x,0,0);shoulders.add(shoulder);
  joint(shoulder,.075,shirt);
@@ -148,10 +149,10 @@ function animate(){
  player.position.x=THREE.MathUtils.clamp(player.position.x,-MAP_EDGE+1,MAP_EDGE-1);
  player.position.z=THREE.MathUtils.clamp(player.position.z,-MAP_EDGE+1,MAP_EDGE-1);
  const airborne=!onGround;
- const rate=sprint?9.8:6.4;
+ const rate=sprint?9.2:5.7;
   if(moving&&!airborne)walkT+=dt*rate;
   const phase=walkT,swing=Math.sin(phase);
-  const stride=sprint?.82:.56;
+  const stride=sprint?.68:.43;
   for(let i=0;i<2;i++){
    const sign=i===0?1:-1,leg=legs[i],arm=arms[i];
    const targetHip=moving&&!airborne?sign*swing*stride:0;
@@ -165,13 +166,13 @@ function animate(){
    arm.elbow.rotation.x=damp(arm.elbow.rotation.x,moving?-(sprint?.48:.24):-.06,10,dt);
    arm.wrist.rotation.x=damp(arm.wrist.rotation.x,moving?-.10:0,10,dt);
   }
-  const bob=moving&&!airborne?Math.abs(Math.sin(phase*2))*(sprint?.035:.022):Math.sin(performance.now()*.0018)*.003;
+  const bob=moving&&!airborne?Math.abs(Math.sin(phase*2))*(sprint?.028:.018):Math.sin(performance.now()*.0018)*.002;
   hips.rotation.y=damp(hips.rotation.y,moving&&!airborne?-swing*.045:0,9,dt);
   hips.rotation.z=damp(hips.rotation.z,moving&&!airborne?-swing*.018:0,9,dt);
-  torso.rotation.y=damp(torso.rotation.y,moving&&!airborne?swing*.025:0,8,dt);
-  torso.rotation.x=damp(torso.rotation.x,moving&&!airborne?(sprint?-.09:-.025):0,8,dt);
-  torso.rotation.z=damp(torso.rotation.z,moving&&!airborne?swing*.012:0,8,dt);
-  shoulders.rotation.y=damp(shoulders.rotation.y,moving&&!airborne?-swing*.025:0,8,dt);
+  torso.rotation.y=damp(torso.rotation.y,moving&&!airborne?swing*.055:0,8,dt);
+  torso.rotation.x=damp(torso.rotation.x,moving&&!airborne?(sprint?-.13:-.035):0,8,dt);
+  torso.rotation.z=damp(torso.rotation.z,moving&&!airborne?swing*.025:0,8,dt);
+  shoulders.rotation.y=damp(shoulders.rotation.y,moving&&!airborne?-swing*.035:0,8,dt);
   torso.position.y=damp(torso.position.y,1.245+bob,10,dt);
   head.rotation.x=damp(head.rotation.x,moving&&!airborne?(sprint?-.035:0):0,8,dt);
   head.rotation.z=damp(head.rotation.z,moving&&!airborne?-swing*.018:0,9,dt);
